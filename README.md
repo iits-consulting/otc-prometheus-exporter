@@ -55,6 +55,7 @@ require no code changes, just add them to `targets.namespaces` in `values.yaml`.
 | `SYS.NAT`           | NAT Gateway                              | [NAT Metrics](https://docs.otc.t-systems.com/nat-gateway/umn/monitoring_management/supported_metrics.html)                                                                                                                                                                          |
 | `SYS.NoSQL`         | GaussDB NoSQL (GeminiDB/Cassandra)       | [NoSQL Metrics](https://docs.otc.t-systems.com/gaussdb-nosql/umn/working_with_gaussdbfor_cassandra/monitoring_and_alarm_reporting/gaussdbfor_cassandra_monitoring_metrics.html)                                                                                                     |
 | `SYS.OBS`           | Object Storage Service                   | [OBS Metrics](https://docs.otc.t-systems.com/object-storage-service/umn/obs_console_operation_guide/monitoring/obs_monitoring_metrics.html)                                                                                                                                         |
+| `SYS.QUOTA`         | Project Quotas (service-API-only)        | [Quotas](https://docs.otc.t-systems.com/elastic-volume-service/api-ref/apis/quotas/querying_quotas.html)                                                                                                                                                                            |
 | `SYS.RDS`           | Relational Database Service              | [RDS Metrics](https://docs.otc.t-systems.com/relational-database-service/umn/working_with_rds_for_mysql/metrics_and_alarms/configuring_displayed_metrics.html)                                                                                                                      |
 | `SYS.SFS`           | Scalable File Service                    | [SFS Metrics](https://docs.otc.t-systems.com/scalable-file-service/umn/management/monitoring/sfs_metrics.html)                                                                                                                                                                      |
 | `SYS.VPC`           | Virtual Private Cloud (EIP/Bandwidth)    | [VPC Metrics](https://docs.otc.t-systems.com/virtual-private-cloud/umn/monitoring/supported_metrics.html)                                                                                                                                                                           |
@@ -83,6 +84,17 @@ The Object Storage Service (OBS) metrics have some unique considerations:
 1. **Global Project ID Requirement**: Unlike other services OBS is a global service. This means you need a global project ID to gather OBS metrics.
    The supported projects are `eu-de`, `eu-nl`, and `eu-ch2` (experimental).
 2. **Limitation on Project Scoped Metrics**: OBS metrics cannot be collected with project scoped metrics since a global project ID is needed, which transcends individual project scopes.
+
+### Special Case: Project Quotas (SYS.QUOTA)
+
+`SYS.QUOTA` is not a Cloud Eye namespace. It reads the project quotas of ECS, EVS and VPC from their service APIs and exports two gauges with the labels `service` and `resource`:
+
+- `otc_quota_used`: current usage
+- `otc_quota_limit`: the quota; omitted for unlimited quotas (`-1`)
+
+The resources are the ones the APIs return, e.g. `ecs`: `instances`, `cores`, `ram_mb`, `server_groups`; `evs`: `volumes`, `gigabytes`, `snapshots`, `backups` plus one entry per disk type (`volumes_SSD`, ...); `vpc`: `vpc`, `subnet`, `securityGroup`, `securityGroupRule`, `publicIp`, `loadbalancer`, `listener`, ... A full quota stops new resources from being created, e.g. Kubernetes nodes on CCE fail with "Insufficient volume quota" once `evs`/`volumes` is used up.
+
+`100 * otc_quota_used / otc_quota_limit` gives the usage in percent; the `QUOTA - Project Quotas` dashboard and the `quota` alert rules are built on it. If one of the three services can't be queried (e.g. missing policy), its quotas are skipped and a warning is logged.
 
 ## Requirements
 
@@ -122,6 +134,7 @@ Assign the **Tenant Guest** role at both **global** and **regional project** sco
 | **SFS ReadOnlyAccess**              | List file shares (name mapping + status)                                                                                        |
 | **SFS Turbo ReadOnlyAccess**        | List SFS Turbo shares (name mapping + status)                                                                                   |
 | **Direct Connect ReadOnlyAccess**   | List virtual gateways (name mapping + status)                                                                                   |
+| **ECS, EVS, VPC ReadOnlyAccess**    | Read project quotas and usage (`SYS.QUOTA`)                                                                                     |
 
 > **Note:** If the service API call fails (e.g. missing policy), enrichment degrades gracefully — the scrape still succeeds but resource names and `*_status` metrics will be absent for that namespace. A warning is logged.
 

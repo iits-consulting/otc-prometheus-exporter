@@ -35,6 +35,7 @@ func registerAllProviders(registry *provider.Registry) {
 	registry.Register(&provider.CBRProvider{})
 	registry.Register(&provider.ASProvider{})
 	registry.Register(&provider.AlarmProvider{})
+	registry.Register(&provider.QuotaProvider{})
 }
 
 func main() {

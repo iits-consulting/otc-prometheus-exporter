@@ -1,0 +1,21 @@
+groups:
+  - name: project-quotas
+    rules:
+    - alert: OTCQuotaUsageHigh
+      annotations:
+        summary: 'OTC {{ $labels.service }} quota "{{ $labels.resource }}" > 80% used'
+        description: 'The {{ $labels.service }} quota "{{ $labels.resource }}" is {{ $value | printf "%.1f" }}% used. Request a quota increase or free up resources before new ones fail to be created.'
+      expr: |
+        100 * otc_quota_used / otc_quota_limit > 80
+      for: 15m
+      labels:
+        severity: warning
+    - alert: OTCQuotaUsageCritical
+      annotations:
+        summary: 'OTC {{ $labels.service }} quota "{{ $labels.resource }}" > 95% used'
+        description: 'The {{ $labels.service }} quota "{{ $labels.resource }}" is {{ $value | printf "%.1f" }}% used. Creating new resources of this type will fail soon.'
+      expr: |
+        100 * otc_quota_used / otc_quota_limit > 95
+      for: 5m
+      labels:
+        severity: critical

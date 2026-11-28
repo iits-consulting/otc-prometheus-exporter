@@ -209,7 +209,7 @@ func main() {
 			// Auto-generated dashboards from OTC documentation.
 			configs := buildAutoConfigs()
 			// Hand-crafted dashboards for metrics that aren't CES-sourced.
-			configs = append(configs, exporterDashboard(), alarmDashboard(), statusDashboard())
+			configs = append(configs, exporterDashboard(), alarmDashboard(), quotaDashboard(), statusDashboard())
 
 			for _, cfg := range configs {
 				board := grafana.GenerateDashboard(cfg)
