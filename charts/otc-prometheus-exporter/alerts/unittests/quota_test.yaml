@@ -1,0 +1,54 @@
+rule_files:
+  - /tmp/quota.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'otc_quota_used{service="evs",resource="volumes"}'
+        values: '170x20'
+      - series: 'otc_quota_limit{service="evs",resource="volumes"}'
+        values: '200x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: OTCQuotaUsageHigh
+        exp_alerts:
+          - exp_labels:
+              service: evs
+              resource: volumes
+              severity: warning
+            exp_annotations:
+              summary: 'OTC evs quota "volumes" > 80% used'
+              description: 'The evs quota "volumes" is 85.0% used. Request a quota increase or free up resources before new ones fail to be created.'
+      - eval_time: 16m
+        alertname: OTCQuotaUsageCritical
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'otc_quota_used{service="evs",resource="volumes"}'
+        values: '199x20'
+      - series: 'otc_quota_limit{service="evs",resource="volumes"}'
+        values: '200x20'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: OTCQuotaUsageCritical
+        exp_alerts:
+          - exp_labels:
+              service: evs
+              resource: volumes
+              severity: critical
+            exp_annotations:
+              summary: 'OTC evs quota "volumes" > 95% used'
+              description: 'The evs quota "volumes" is 99.5% used. Creating new resources of this type will fail soon.'
+
+  # Unlimited quotas have no limit series and never alert.
+  - interval: 1m
+    input_series:
+      - series: 'otc_quota_used{service="evs",resource="volumes_SSD"}'
+        values: '5000x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: OTCQuotaUsageHigh
+        exp_alerts: []

@@ -56,3 +56,24 @@ tests:
       - equal:
           path: metadata.namespace
           value: monitoring
+
+  - it: renders the quota alert rules for SYS.QUOTA
+    set:
+      prometheusRules:
+        enabled: true
+      targets:
+        defaults:
+          enabled: false
+        namespaces:
+          SYS.QUOTA:
+            enabled: true
+            rules: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-quota-alerts
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: OTCQuotaUsageHigh

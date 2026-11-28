@@ -164,6 +164,8 @@ targets:
       rules: true
     SYS.ALARM:
       rules: true
+    SYS.QUOTA:
+      rules: true
     SYS.DMS:
       enabled: false
     SYS.DCS:
